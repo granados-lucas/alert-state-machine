@@ -67,6 +67,12 @@ pnpm check        # lint, tipos, regras, testes com cobertura, testes do simulad
 - [Verificações de qualidade](docs/quality.md)
 - [Instruções para agentes](AGENTS.md)
 - [Setup e evidências](docs/setup.md)
+- [Desenho](docs/superpowers/specs/2026-11-06-combinacoes-de-alertas-design.md) e [plano com handoff](docs/superpowers/plans/2026-11-06-combinacoes-de-alertas.md) das combinações de alertas
+- [Kit de reconstrução](reconstrucao/00-LEIA-PRIMEIRO.md): a aplicação descrita sem depender do código (para recriá-la em outro ambiente)
+
+## Retomar em outro computador
+
+Tudo o que importa está no Git (branch `main`). Veja [Preparação local](docs/onboarding.md#retomar-em-outro-computador) (pré-requisitos, o que não vem no Git, ordem de leitura e primeiros comandos) e o **Handoff** do [plano das combinações](docs/superpowers/plans/2026-11-06-combinacoes-de-alertas.md) (estado verificado, decisões, pendências e próximas ações).
 
 ## Reconciliação periódica
 

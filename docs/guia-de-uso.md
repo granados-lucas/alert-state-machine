@@ -339,7 +339,7 @@ Uma automação é uma **chamada de saída** (webhook com o payload padrão, ou 
 
 A aplicação reage a eventos, mas **"por 2 minutos" exige um relógio**: se a regra vale desde as 10:00 e nenhum evento novo chega, alguém precisa acordar a combinação às 10:02. É o serviço **`combination-evaluator`** do `docker compose` (script `scripts/evaluate-combinations.mjs`), que chama `POST /api/combinations/evaluate` a cada 30 segundos (`EVALUATE_EVERY`). Ele também percebe o fim de um silêncio.
 
-- A combinação é reavaliada **na hora** a cada evento que muda o estado de um alerta (webhook, reconciliação ou silêncio). O avaliador cobre o resto.
+- A combinação é reavaliada **na hora** a cada evento que muda o estado de um alerta (webhook, reconciliação ou a sincronização de estado que o silêncio faz). Silenciar ou reativar um alerta **sem mudar o estado dele**, arquivar um alerta e o fim de um silêncio não reavaliam na hora: o avaliador cobre isso em até ~30 s.
 - **Atraso esperado:** o disparo por duração pode sair até ~30 s depois do tempo configurado.
 - **Sem o avaliador, as combinações com duração ficam presas em "Armando".** A tela de combinações e a de Status avisam quando ele não roda há mais de 2 minutos; a métrica `global_alerts_combination_evaluator_last_run_timestamp_seconds` permite alertar no Prometheus.
 - Fora do Docker: `node scripts/evaluate-combinations.mjs --url http://app:3000 --every 30` (sem `--every` roda uma vez).

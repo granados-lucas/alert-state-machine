@@ -27,7 +27,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Testes: `pnpm test` (`pnpm test:watch` para observar)
 - Build: `pnpm build`
 - Verificar a fundação: `pnpm check` (nunca conecta ao banco nem aplica migrações)
-- Cobertura: `pnpm test:coverage` (limites 90% / branches 80%). Simulador: `pnpm test:simulator`.
+- Cobertura: `pnpm test:coverage` (limites 90% / branches 80%). Simulador: `pnpm test:simulator`. Scripts: `pnpm test:scripts`.
+- Avaliador de combinações (obrigatório para as durações; no Docker já sobe com `docker compose up`): `node scripts/evaluate-combinations.mjs --url http://localhost:3000 --every 30`.
 - SQL: `pnpm db:generate` gera sem conexão; `pnpm db:migrate` exige `DATABASE_URL` de destino autorizado.
 - Docker: `docker compose up --build` (app em http://localhost:3000). Validação ponta a ponta com o simulador do Datadog: `docker compose --profile simulator up --build --abort-on-container-exit --exit-code-from simulator simulator`. Zerar dados: `docker compose down -v`.
 
@@ -50,6 +51,7 @@ No Windows, o Node 24 vem do `fnm`; se `node` não estiver no PATH da sessão, a
 - Não repetir tentativa idêntica sem evidência nova. Respeitar limites de custo, tempo e tentativas.
 - Ao retomar um handoff, conferir arquivos, Git, checks e processos reais. Não afirmar execução em segundo plano sem processo verificável.
 - Trabalho inacabado entre sessões: handoff curto no registro de plano/tarefa existente (objetivo, estado verificado, pendências, próxima ação). Não virar memória permanente.
+- Retomada atual (trabalho em outro computador): `docs/onboarding.md` (seção "Retomar em outro computador") e a seção "Handoff" de `docs/superpowers/plans/2026-11-06-combinacoes-de-alertas.md`. A memória nativa do Claude Code é local à máquina: o que importa está nestes documentos.
 
 ## Padrões e documentação
 
@@ -108,3 +110,4 @@ Revisão de segurança: usar o prompt versionado referenciado em `docs/quality.m
 - Remediação é chamada de saída: respeitar allowlist, `env:NOME` para segredos e o limite de concorrência. Não afrouxar sem revisão de segurança.
 - Ações de escrita no provedor (silenciar) passam por `AlertProvider.control` e `src/server/muting.ts`: prazo e motivo obrigatórios, chamar o provedor antes de gravar, auditar sucesso e falha, nunca logar chaves. Testar contra o Datadog simulado, não contra o real.
 - `simulator/` é uma aplicação separada: só usa a API HTTP da principal e não importa código dela.
+- Combinações de alertas (`src/domain/combination`, `src/server/combination*.ts`, `/combinations`): observam 1 a 20 alertas por uma regra (`and`, `or`, `at_least`) com duração opcional e têm estado próprio (`ok`, `pending`, `alert`). Só o estado `alert` conta (silenciado e arquivado não contam). **Não entram** na saúde nem no mapa de jornadas. A avaliação lê o estado atual dos alertas no banco e trava a linha da combinação (`FOR UPDATE`); nunca guarde contadores de eventos. Automações reutilizam a execução de saída da remediação (`outboundShape`, `execute`, `withSlot`): mesmas regras de segurança, gatilhos só `alert` e `ok`. `ingestEvent` avalia depois de cada evento aplicado (uma falha ali não derruba o webhook) e o avaliador periódico (`scripts/evaluate-combinations.mjs`) completa as durações: sem ele, combinações com duração ficam em "Armando".

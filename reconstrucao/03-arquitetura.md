@@ -5,7 +5,7 @@
 ```text
 apresentação  (páginas, componentes, rotas HTTP)
       │ chama
-casos de uso  (serviços: ingestão, alertas, remediação, silêncio, reconciliação, jornadas, consultas, telemetria)
+casos de uso  (serviços: ingestão, alertas, remediação, silêncio, reconciliação, jornadas, combinações, consultas, telemetria)
       │ usa                         │ usa
 domínio (puro, sem I/O)       adaptadores de fonte (um por ferramenta)
 estados, transições, saúde,         autenticação do webhook, interpretação do payload,
@@ -16,7 +16,7 @@ banco (um único ponto de conexão)
 
 Regras:
 
-1. **Domínio puro**: máquina de estados, cálculo de saúde e regras do silêncio não conhecem banco, HTTP nem fontes. São testáveis sem nada ligado.
+1. **Domínio puro**: máquina de estados, cálculo de saúde, regras do silêncio e regra/estado das combinações não conhecem banco, HTTP nem fontes. São testáveis sem nada ligado.
 2. **Só o adaptador de uma fonte conhece o formato dela.** O resto do sistema só enxerga o `NormalizedEvent` (02, seção 2). Adicionar ou trocar uma ferramenta = escrever um adaptador.
 3. **Serviços recebem o banco por parâmetro** (injeção de dependência). Isso permite testar com um banco em memória compatível ou com um PostgreSQL de teste.
 4. **A apresentação não acessa o banco diretamente**: chama os serviços. Uma regra automática (lint) impede isso na versão original; reproduza essa disciplina.
@@ -30,12 +30,14 @@ Regras:
 | `domain/alert-machine` | Estados, eventos, `transicao()`, lista de arestas (para a tela) |
 | `domain/application-status` | Pesos, cor, índice de saúde, soma de grupos, ordenações |
 | `domain/mute` | Limites do silêncio (1 min a 7 dias), `muteUntil()`, `isMuted()` |
+| `domain/combination` | Regra das combinações (E, OU, pelo menos N) e transição de estado com duração (02, seção 10) |
 | `providers/types` | Contrato `AlertProvider` e `NormalizedEvent` |
 | `providers/catalog` | Lista de fontes, rótulos, tabelas de equivalência (dado estático), `sourceOf(corpo)` |
 | `providers/auth` | Autenticação única do webhook (cabeçalho ou Basic) |
 | `providers/<fonte>/` | Adaptador de cada fonte (ver 06 e 07) |
 | `server/ingest` | Ingestão idempotente de um evento (02, seção 2) |
 | `server/alerts`, `journeys`, `remediation` | Casos de uso com auditoria |
+| `server/combinations`, `combination-evaluator`, `combination-automations` | Cadastro, avaliação com trava de linha e automações das combinações (02, seção 10); a automação reutiliza a execução de saída da remediação |
 | `server/muting` | Silêncio atômico e recuperação (02, seção 4) |
 | `server/reconcile` | Reconciliação (02, seção 9) |
 | `server/queries` | Mapas, listagens, detalhes (somente leitura) |
@@ -69,7 +71,7 @@ POST /api/webhooks
   → handshake (se a fonte tem e o corpo é de protocolo)   200 {status:"handshake"}
   → parse → NormalizedEvent                               400 "invalid payload"
   → ingestão (uma transação)                              200 {status, alertId, state} | 200 duplicate
-  → DEPOIS DA RESPOSTA: executar remediações pendentes
+  → DEPOIS DA RESPOSTA: executar remediações e automações de combinações pendentes
 ```
 
 - O Datadog reenvia em erro 5xx (até 5 vezes, timeout de 15 s) e o SNS em 5xx e 429. Por isso: responder **rápido**; 2xx para duplicatas; 4xx **só** quando reenviar não resolve (origem inválida, payload malformado); 5xx só em falha transitória (ex.: banco fora).

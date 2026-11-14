@@ -57,6 +57,8 @@ Exigências mínimas de ambiente: PostgreSQL 14 ou superior (a versão original 
 
 Tudo foi testado contra simulações e documentação. **Ainda não foi executado contra Datadog, CloudWatch ou AppDynamics reais.** Cada ponto incerto está marcado com ⚠ nos arquivos 06 e 07. Antes de produção, valide com um monitor de teste em cada ferramenta (ver 11).
 
+**Combinações:** a regra, a duração e a concorrência foram provadas com um simulador e um PostgreSQL real, mas nunca com dois alertas reais de ferramentas diferentes nem com uma automação chamando uma ferramenta real. Valide com um par de alertas de teste (um comportamental e um de métrica) antes de depender delas.
+
 ## Perguntas que a empresa precisa responder (afetam a construção)
 
 1. Qual é o SSO e qual cabeçalho ele preenche com a identidade do usuário? (09)
@@ -65,3 +67,4 @@ Tudo foi testado contra simulações e documentação. **Ainda não foi executad
 4. A aplicação ficará acessível pela internet para o CloudWatch (SNS) e o Datadog? Ambos precisam alcançá-la. (07, 06)
 5. Quais destinos de remediação serão permitidos (lista fechada de hosts)? (02, 09)
 6. Como as jornadas serão mantidas (manualmente, como na versão original)?
+7. Onde roda o avaliador periódico das combinações (serviço, cron a cada minuto) e que atraso é aceitável para o disparo por duração? Sem ele, combinações com duração nunca completam. (02, seção 10; 09)

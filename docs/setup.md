@@ -82,9 +82,11 @@ Recursos temporários criados: clone do toolkit e cópia do fixture do harness n
 
 ## Pendências e próxima entrega
 
+> Estado atual (2026-11-14): as pendências vigentes estão em `PRODUCT.md` (tabela de pendências) e no Handoff de `docs/superpowers/plans/2026-11-06-combinacoes-de-alertas.md`. Os parágrafos abaixo são o registro do setup inicial (2026-10-23); o histórico por fase vem a seguir.
+
 Pendências: definição dos estados/transições e do payload e autenticação do webhook do Datadog (ver `PRODUCT.md`); autenticação de usuários; hospedagem e PostgreSQL; biblioteca de grafo; consulta real ao Context7 (autenticar o plugin); `agent-browser` para `next-dev-loop`; casos de harness com contexto independente; commit inicial (nada foi commitado).
 
-Próxima entrega: primeiro webhook ponta a ponta (ver `PRODUCT.md`). Após o setup foram implementados o domínio `src/domain/alert-machine` e a página `/graph` com React Flow. Publicação e serviços externos exigem autorização específica.
+Próxima entrega: ver `PRODUCT.md` (validação com ferramentas reais) e o Handoff do plano das combinações. Após o setup foram implementados o domínio `src/domain/alert-machine` e a página `/graph` com React Flow. Publicação e serviços externos exigem autorização específica.
 
 ## Fase 2 — funcionalidades (2026-10-23)
 

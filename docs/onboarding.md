@@ -38,7 +38,27 @@ Aponte `DATABASE_URL` para o PostgreSQL do compose (`postgresql://alerts:alerts-
 
 Leia [AGENTS.md](../AGENTS.md); [CLAUDE.md](../CLAUDE.md) importa o mesmo conteúdo. Skills e integrações configuradas estão em [setup.md](setup.md).
 
+## Retomar em outro computador
+
+Estado em 2026-11-14: a funcionalidade de **combinações de alertas** está implementada, testada e integrada na `main`. O que falta é validação com ferramentas reais e algumas melhorias menores (ver o Handoff do plano em `docs/superpowers/plans/2026-11-06-combinacoes-de-alertas.md`).
+
+1. **Clonar e instalar:** `git clone https://github.com/granados-lucas/alert-state-machine` (branch `main`), instalar Node 24 (no Windows via `fnm`) e o pnpm da versão fixada em `packageManager` (`package.json`; o Corepack a habilita), depois `pnpm install`.
+2. **Provar que a máquina está certa:** `pnpm check` (lint, tipos, lint tipado, regras, cobertura, testes do simulador e dos scripts, build). Esperado em 2026-11-14: 341 testes da aplicação (cobertura 97,1% de linhas, 94,2% de ramos), 21 do simulador e 11 dos scripts. Não precisa de banco nem de credenciais.
+3. **Subir a stack:** `docker compose up --build` (banco, migrações, aplicação e o avaliador de combinações). Para ver dados: `docker compose --profile demo up -d`. Para a validação ponta a ponta: o comando do simulador acima; termina com `OK: the main application matches the oracle`.
+4. **O que NÃO vem no Git (precisa ser refeito):**
+   - arquivos de ambiente (`.env`, `.env.local`): copie de `.env.example` e `.env.docker.example`; segredos só no ambiente;
+   - os dados do banco do Docker (volume local): recriados pelo simulador ou pelo modo demonstração;
+   - a **memória nativa do Claude Code** e os plugins do usuário (Ponytail, Caveman, Superpowers, Context7): a memória é local à máquina; a fonte canônica são os `.md` versionados (`AGENTS.md` e `docs/`). Reinstale os plugins conforme `docs/setup.md`;
+   - `.superpowers/` (registro local de execução do plano, ignorado pelo Git): as decisões que importavam foram copiadas para o Handoff do plano.
+5. **Ordem de leitura:** `README.md` → `PRODUCT.md` (escopo, premissas e pendências) → `AGENTS.md` (acordos e convenções) → `docs/architecture.md` (código e decisões) → `docs/guia-de-uso.md` (manual) → `docs/setup.md` (evidências por fase) → desenho e plano das combinações em `docs/superpowers/`. O kit `reconstrucao/` descreve a aplicação sem depender do código (útil para recriá-la em outro ambiente).
+
 ## Problemas conhecidos
 
 - `pnpm audit` (completo) reporta 1 advisory moderado de desenvolvimento, `esbuild` via `drizzle-kit` (GHSA-67mh-4wv8-2f99). O caminho vem de uma dependência transitiva do `drizzle-kit` 0.31.11 (`@esbuild-kit/*`, já marcada como obsoleta); a versão corrigida do esbuild exigiria um override forçado, que não foi aplicado. O audit de produção não tem vulnerabilidades. Revisar ao atualizar o `drizzle-kit`.
 - pnpm 12 bloqueia scripts de instalação por padrão; `esbuild`, `sharp` e `unrs-resolver` estão com `allowBuilds: false` em `pnpm-workspace.yaml`. Build, testes e geração de SQL funcionam assim.
+- No Windows, `pnpm lint` e outros comandos podem não imprimir nada quando passam (a saída é condensada por um hook): confira o **código de saída** em vez de esperar uma mensagem de sucesso.
+- No Git Bash, argumentos que começam com `/` (por exemplo `/combinations`) são convertidos em caminhos do Windows: use `MSYS_NO_PATHCONV=1` ao passar URLs relativas a scripts.
+- O Python pode não estar instalado: scripts de manutenção e de verificação são escritos em Node.
+- Os avisos `LF will be replaced by CRLF` do Git no Windows são esperados e inofensivos.
+- Se `docker compose up --build` travar (Docker Desktop sem resposta): encerre os processos do compose, rode `docker desktop restart` e refaça o build.
+- Para medir a interface em celular (390 px) não use `--window-size` do Chrome headless (ele impõe uma largura mínima e corta a captura): use o protocolo de depuração (`Emulation.setDeviceMetricsOverride`) e compare `scrollWidth` com `innerWidth`.

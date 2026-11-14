@@ -1,6 +1,6 @@
 # Combinações de alertas — desenho
 
-Rascunho para aprovação. Nada foi construído.
+**Status (2026-11-14): implementado e integrado na `main`.** Este documento é o desenho aprovado em 2026-11-06; o que mudou na execução e o estado atual estão em "Resultado e desvios" no fim e no Handoff do plano (`docs/superpowers/plans/2026-11-06-combinacoes-de-alertas.md`).
 
 ## Intenção
 
@@ -152,3 +152,17 @@ Variáveis de modelo: `{{combination.id}}`, `.name`, `.state`, `.previous_state`
 - Automação "depois da resposta" pode se perder se o processo cair (mesmo comportamento do alerta comum).
 - Estado do componente depende do que a ferramenta enviou; alerta sem evento recente fica no último estado (ver reconciliação). Não validado com as ferramentas reais, como o resto do sistema.
 - O estado `warn` não conta. Se isso se mostrar restritivo, é uma opção futura, não desta versão.
+## Resultado e desvios (2026-11-14)
+
+O desenho foi implementado como aprovado. Diferenças e acréscimos em relação a este texto:
+
+- **Pedido depois da aprovação:** as automações podem ser **adicionadas, editadas (qualquer campo) e ativadas/desativadas na tela** (e pela API), não só criadas. A edição da combinação em si não altera as automações; isso é feito na página de detalhe.
+- **Arquivar** uma combinação em `alert` ou `pending` a volta a `ok` sem disparar a automação (achado da revisão final); restaurar reavalia do zero.
+- **Edição** valida só os alertas adicionados: uma combinação com componente arquivado continua editável (achado da revisão final).
+- **Avaliação isolada por combinação:** uma falha não descarta as automações das que já commitaram; `POST /api/combinations/evaluate` devolve `{evaluated, changed, failed}`.
+- A falha do avaliador **dentro de `ingestEvent`** deixa só uma métrica (`combination_evaluation_errors_total`); o desenho previa um log, mas esse módulo não pode importar o logger.
+- O estado `pending` aparece na tela como **Armando**, e os estados como **Normal / Armando / Alerta**.
+- O avaliador periódico sem `--every` roda uma vez; o compose usa `--every 30`.
+- O esquema ficou em três arquivos (`index.ts`, `combinations.ts`, `common.ts`) por causa do limite de 350 linhas.
+
+Validação, decisões completas, pendências e próximas ações: Handoff do plano.

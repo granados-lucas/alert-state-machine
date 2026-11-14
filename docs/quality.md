@@ -11,6 +11,7 @@
 | `pnpm test` | Vitest em Node, sem servidor de banco: domínio, adaptador do Datadog, ingestão, alertas, remediação, rotas da API e utilitários. O SQL e os triggers rodam em PGlite com as migrações reais |
 | `pnpm test:coverage` | O mesmo com cobertura V8 e limites mínimos: 90% de statements/linhas/funções e 80% de branches (`vitest.config.mts`) |
 | `pnpm test:simulator` | Testes da aplicação separada `simulator/` (catálogo, payloads, oráculo, receptor) |
+| `pnpm test:scripts` | Testes dos scripts de operação (`scripts/reconcile.mjs`, `scripts/evaluate-combinations.mjs`), com `fetch` e relógio simulados |
 | `pnpm build` | Build de produção do Next.js, sem credenciais |
 | `pnpm check` | lint, tipos, lint tipado, regras, cobertura, testes do simulador e build. Não conecta a banco real nem aplica migração |
 | `docker compose --profile simulator up --build --abort-on-container-exit --exit-code-from simulator simulator` | Validação ponta a ponta contra PostgreSQL real: 32 aplicações, 200 alertas, 1500 eventos e comparação com um oráculo (código 0 = tudo bateu) |
@@ -29,10 +30,13 @@ Rode `pnpm check` antes de concluir uma mudança; use `pnpm test` ou um arquivo 
 
 Pirâmide: domínio puro e adaptador (rápidos) → serviços e rotas com PGlite → ponta a ponta no Docker com o simulador.
 
+- **Cobertura medida em 2026-11-06** (`pnpm check`, depois das combinações): 341 testes da aplicação, 21 do simulador e 11 dos scripts; statements 97,1%, branches 94,2%, funções 97,7%, linhas 98,0% (limites: 90% e 80%).
 - **Cobertura medida em 2026-10-23** (`pnpm test:coverage`, 91 testes): statements 97,5%, branches 93,6%, funções 99,2%, linhas 99,4%. Escopo: todo `src/**/*.ts` exceto testes, `src/test/` e o esquema/constantes de UI (`src/db/schema`, `meta.ts`). Telas `.tsx` **não entram na cobertura**: são verificadas por build, tipos, lint e pelo smoke test HTTP; lógica de tela vive em `.ts` testáveis (layout do mapa, geometria, payload do formulário). Não há teste de interface em navegador.
 - **O que PGlite não prova:** concorrência real entre conexões. Ele roda numa conexão só; o teste de "eventos concorrentes" ali valida lógica, não bloqueio. A concorrência (duplicatas simultâneas, 12 monitores em paralelo, pool, DNS) é validada pelo simulador contra o PostgreSQL do compose, e foi ele que achou o defeito de esgotamento de threads/pool descrito em `docs/architecture.md`.
 - **O simulador** (aplicação separada) verifica por oráculo: resposta de cada evento (`applied/unchanged/stale/duplicate`, 401, 400), estado final de cada alerta, nº de `state_changed` por alerta, status por aplicação e por jornada, composição das jornadas, aplicações sem jornada e contagem exata de remediações (incluindo header `env:` resolvido e destino que responde 503). Também exercita a **reconciliação** (simulação sem efeitos, execução real com o primeiro pedido barrado por 429 e páginas de 25, segunda execução simultânea recusada com 409 e terceira execução idempotente, com monitores Skipped/Ignored/Unknown, monitores novos e um que sumiu) e o silêncio. Última execução: 1500 eventos em ~9 s (~160/s), 0 divergências.
 - Não há teste de carga sustentada, de falha do banco no meio da transação em PostgreSQL real, nem E2E em navegador.
+- **Concorrência das combinações** (provada no PostgreSQL do Docker em 2026-11-06, não no PGlite): crie dois alertas em `alert` pelo webhook genérico, uma combinação `E` com `durationSeconds: 60` e uma automação (a combinação nasce `pending`); envelheça o início da regra com `docker compose exec -T db psql -U alerts -d alerts -c "update combinations set satisfied_since = now() - interval '5 minutes' where id = <id>"`; dispare 10 `POST /api/combinations/evaluate` em paralelo. Esperado: estado `alert`, **1** linha `combination_state_changed` para `alert` na auditoria e **1** execução da automação.
+- **Telas de combinações:** o fluxo (criar, editar, desativar e reativar automações, erro de validação, 390 px sem rolagem horizontal) foi conferido num Chrome real contra a stack Docker em 2026-11-06 por um script de depuração descartável (CDP); não há teste automatizado de navegador.
 
 Capacidades adotadas (evidência em `docs/setup.md`):
 

@@ -1,6 +1,8 @@
 # Combinações de alertas — plano de implementação
 
-> **Para executores:** SUB-SKILL OBRIGATÓRIA: use superpowers:subagent-driven-development (recomendado) ou superpowers:executing-plans para executar este plano tarefa a tarefa. Os passos usam caixas de seleção (`- [ ]`).
+> **Status (2026-11-14): executado e validado.** As 13 tarefas foram concluídas (todas as caixas marcadas), revisadas por um revisor independente e integradas na `main`. Veja o **Handoff** no fim deste documento para o estado verificado, as decisões tomadas na execução e as próximas ações.
+
+> **Para executores:** SUB-SKILL OBRIGATÓRIA: use superpowers:subagent-driven-development (recomendado) ou superpowers:executing-plans para executar este plano tarefa a tarefa. Os passos usam caixas de seleção (`- [x]`).
 
 **Objetivo:** observar 1 ou mais alertas existentes por uma regra (E, OU, PELO MENOS N) com duração, dar à combinação um estado próprio (`ok`, `pendente`, `alert`) e disparar automações (chamada ou webhook) na entrada em `alert` e na volta a `ok`, num menu novo que não toca o mapa de jornadas nem a saúde.
 
@@ -59,7 +61,7 @@ Entradas e condições que a spec implica mas nenhum teste óbvio cobre; cada um
   }): Step;
   ```
 
-- [ ] **Passo 1: escrever os testes que falham** em `index.test.ts`:
+- [x] **Passo 1: escrever os testes que falham** em `index.test.ts`:
   - `ruleMet`: `and` com (2,2) verdadeiro, (1,2) falso, (0,0) falso (sem componentes nunca satisfaz); `or` com (1,3) verdadeiro, (0,3) falso; `at_least` com `minCount: 2` e (2,3) verdadeiro, (1,3) falso; `at_least` com `minCount: null` lança erro.
   - `nextState`, com `now = 2026-01-01T10:02:00Z`:
     - `ok`, `met`, duração 0 → `{state:"alert", satisfiedSince: now, changed:true}`
@@ -72,10 +74,10 @@ Entradas e condições que a spec implica mas nenhum teste óbvio cobre; cada um
     - `alert`, `!met` → `{state:"ok", satisfiedSince:null, changed:true}`
     - **foco 1**: combinação de 1 componente (`ruleMet` `and` (1,1)) com duração 300 passa por `pending` e só vira `alert` aos 300 s
     - **foco 2**: `pending`, `!met`, depois `met` de novo 1 min depois → novo `satisfiedSince` = esse instante
-- [ ] **Passo 2:** rodar `pnpm vitest run src/domain/combination` e confirmar que falha (módulo inexistente).
-- [ ] **Passo 3:** implementar as duas funções em `index.ts` conforme a tabela acima. `ruleMet` lança `Error` se `rule === "at_least"` e `minCount === null`.
-- [ ] **Passo 4:** rodar o teste e confirmar que passa.
-- [ ] **Passo 5: commit** `feat(combinations): regra e transição de estado`
+- [x] **Passo 2:** rodar `pnpm vitest run src/domain/combination` e confirmar que falha (módulo inexistente).
+- [x] **Passo 3:** implementar as duas funções em `index.ts` conforme a tabela acima. `ruleMet` lança `Error` se `rule === "at_least"` e `minCount === null`.
+- [x] **Passo 4:** rodar o teste e confirmar que passa.
+- [x] **Passo 5: commit** `feat(combinations): regra e transição de estado`
 
 ---
 
@@ -100,11 +102,11 @@ Entradas e condições que a spec implica mas nenhum teste óbvio cobre; cada um
   - valores novos em `auditKind`: `combination_created`, `combination_updated`, `combination_archived`, `combination_state_changed`, `combination_automation_created`, `combination_automation_updated`, `combination_automation_run`
 - Restrições no banco (`check`): `duration_seconds between 0 and 86400`; `rule = 'at_least' and min_count >= 1 or rule <> 'at_least' and min_count is null`; `heartbeat id = 1`; `timeout_ms between 100 and 15000`; automação sem `pending` em `trigger_states`.
 
-- [ ] **Passo 1: escrever o teste** em `combinations-schema.test.ts` com `createTestDb()`: inserir combinação válida; inserir `at_least` sem `min_count` rejeita; `and` com `min_count` rejeita; duração 86401 rejeita; nome repetido rejeita; automação com `{pending}` rejeita; segunda linha de heartbeat com id 2 rejeita; `audit_log` aceita `combination_id` e continua rejeitando `UPDATE` (trigger existente).
-- [ ] **Passo 2:** rodar o teste e confirmar que falha.
-- [ ] **Passo 3:** editar o esquema e rodar `pnpm db:generate`. Ler o SQL gerado antes de seguir: os `ALTER TYPE audit_kind ADD VALUE` não podem ser usados na mesma migração; conferir que `createTestDb` (PGlite) aplica tudo.
-- [ ] **Passo 4:** rodar o teste e a suíte inteira (`pnpm test`) para garantir que nada antigo quebrou.
-- [ ] **Passo 5: commit** `feat(combinations): esquema e migração`
+- [x] **Passo 1: escrever o teste** em `combinations-schema.test.ts` com `createTestDb()`: inserir combinação válida; inserir `at_least` sem `min_count` rejeita; `and` com `min_count` rejeita; duração 86401 rejeita; nome repetido rejeita; automação com `{pending}` rejeita; segunda linha de heartbeat com id 2 rejeita; `audit_log` aceita `combination_id` e continua rejeitando `UPDATE` (trigger existente).
+- [x] **Passo 2:** rodar o teste e confirmar que falha.
+- [x] **Passo 3:** editar o esquema e rodar `pnpm db:generate`. Ler o SQL gerado antes de seguir: os `ALTER TYPE audit_kind ADD VALUE` não podem ser usados na mesma migração; conferir que `createTestDb` (PGlite) aplica tudo.
+- [x] **Passo 4:** rodar o teste e a suíte inteira (`pnpm test`) para garantir que nada antigo quebrou.
+- [x] **Passo 5: commit** `feat(combinations): esquema e migração`
 
 ---
 
@@ -126,11 +128,11 @@ Entradas e condições que a spec implica mas nenhum teste óbvio cobre; cada um
   ```
 - `renderTemplate(template, ctx)` continua exportada com a mesma assinatura e passa a chamar `renderVars` com as chaves `alert.*`. `runOne` passa a montar um `RequestSpec` (`vars` = as chaves `alert.*`, `payload` = o objeto padrão atual, com o mesmo `firedAt`) e chamar `execute`.
 
-- [ ] **Passo 1: escrever o teste novo** em `remediation.test.ts`: `renderVars('{"n":"{{combination.name}}"}', {"combination.name": 'a "b"\nc'})` produz JSON válido; chave inexistente vira string vazia.
-- [ ] **Passo 2:** rodar `pnpm vitest run src/server/remediation.test.ts`; o teste novo falha.
-- [ ] **Passo 3:** refatorar. `buildRequest` passa a receber `(target, spec)`; o corpo padrão é `JSON.stringify(spec.payload)`; no modo `api` com `bodyTemplate`, `renderVars(bodyTemplate, spec.vars)`. Nenhuma mudança de comportamento observável.
-- [ ] **Passo 4:** rodar a suíte de remediação, de ingestão, de reconciliação e `api.test.ts`; todas devem passar sem alterar os testes antigos.
-- [ ] **Passo 5: commit** `refactor(remediation): execução de saída reutilizável`
+- [x] **Passo 1: escrever o teste novo** em `remediation.test.ts`: `renderVars('{"n":"{{combination.name}}"}', {"combination.name": 'a "b"\nc'})` produz JSON válido; chave inexistente vira string vazia.
+- [x] **Passo 2:** rodar `pnpm vitest run src/server/remediation.test.ts`; o teste novo falha.
+- [x] **Passo 3:** refatorar. `buildRequest` passa a receber `(target, spec)`; o corpo padrão é `JSON.stringify(spec.payload)`; no modo `api` com `bodyTemplate`, `renderVars(bodyTemplate, spec.vars)`. Nenhuma mudança de comportamento observável.
+- [x] **Passo 4:** rodar a suíte de remediação, de ingestão, de reconciliação e `api.test.ts`; todas devem passar sem alterar os testes antigos.
+- [x] **Passo 5: commit** `refactor(remediation): execução de saída reutilizável`
 
 ---
 
@@ -155,16 +157,16 @@ Entradas e condições que a spec implica mas nenhum teste óbvio cobre; cada um
 - Contexto enviado (`RequestSpec`): `vars` com `combination.id`, `combination.name`, `combination.state`, `combination.previous_state`, `combination.rule`, `combination.components` (nomes separados por vírgula). `payload` no formato do bloco "Payload padrão" da spec: `components` traz `{id, name, application, state, since, priority}` lidos do banco no momento da execução; `firedAt` ISO.
 - `runAutomations` registra `combination_automation_runs` e auditoria `combination_automation_run` na mesma transação (como `runOne`), incrementa `combination_automation_runs_total{status}` (métrica criada na tarefa 10; aqui usar `increment` com o nome já declarado ali: declare a definição em `src/lib/metrics.ts` nesta tarefa).
 
-- [ ] **Passo 1: escrever os testes** (PGlite; `fetch` simulado):
+- [x] **Passo 1: escrever os testes** (PGlite; `fetch` simulado):
   - `combinationAutomationSchema`: aceita `{"alert","ok"}`; rejeita `pending`; cabeçalho `Authorization: "x"` rejeitado, `env:MEU_TOKEN` aceito; URL com usuário/senha rejeitada.
   - `addAutomation` grava a automação e a auditoria `combination_automation_created`; combinação inexistente → `NotFoundError`.
   - `updateAutomation` sem mudança real não grava auditoria; troca de URL, método, cabeçalhos, corpo, nome, gatilhos, timeout e `enabled` grava `combination_automation_updated` com antes/depois (sem valores de cabeçalho, só os nomes); resultado mesclado inválido (ex.: modo `webhook` com `bodyTemplate`, URL com credenciais, cabeçalho secreto literal) → erro; automação de outra combinação → `NotFoundError`; automação desativada não aparece em `findTriggeredAutomations`.
   - `findTriggeredAutomations` só devolve automações ativas cujo `triggerStates` contém o estado.
   - `runAutomations`: chamada acontece com o payload esperado (`combination.name`, lista de componentes com estado); host fora da lista → `skipped` sem chamada; resposta 500 → `failed` com `HTTP 500`; registra a execução e a auditoria; variável `env:` ausente → `failed`.
-- [ ] **Passo 2:** rodar e confirmar que falha.
-- [ ] **Passo 3:** implementar. `combination_automation_runs_total` entra em `DEFINITIONS` de `src/lib/metrics.ts` (contador, ajuda "Execuções de automação de combinação, por resultado.").
-- [ ] **Passo 4:** rodar o teste e `pnpm vitest run src/lib/metrics.test.ts`.
-- [ ] **Passo 5: commit** `feat(combinations): automações da combinação`
+- [x] **Passo 2:** rodar e confirmar que falha.
+- [x] **Passo 3:** implementar. `combination_automation_runs_total` entra em `DEFINITIONS` de `src/lib/metrics.ts` (contador, ajuda "Execuções de automação de combinação, por resultado.").
+- [x] **Passo 4:** rodar o teste e `pnpm vitest run src/lib/metrics.test.ts`.
+- [x] **Passo 5: commit** `feat(combinations): automações da combinação`
 
 ---
 
@@ -187,7 +189,7 @@ Entradas e condições que a spec implica mas nenhum teste óbvio cobre; cada um
   ```
 - Comportamento: seleciona combinações não arquivadas (todas, as que contêm `alertId`, ou as de `combinationIds`). Para cada uma, em transação própria: trava a linha (`FOR UPDATE`), carrega os componentes (join com `alerts`), conta os "alertando" (regras globais), chama `nextState`, e se `changed` atualiza `state`, `state_changed_at`, `satisfied_since`, `updated_at`; também atualiza `satisfied_since` quando ele muda sem mudar o estado (ex.: `pending` que continua). Em mudança grava auditoria `combination_state_changed` com `details: { from, to, alerting: [ids], rule, minCount, durationSeconds }` e, se o novo estado é `alert` ou se a volta é de `alert` para `ok`, busca as automações do gatilho (`alert` ou `ok`) e as devolve em `pending` com `previousState`. Volta de `pending` para `ok` não gera automação. Incrementa `combination_transitions_total{to}` (definir em `src/lib/metrics.ts`, rótulo `to` com `ok|pending|alert`).
 
-- [ ] **Passo 1: escrever os testes** (relógio injetado por `now`; alertas criados direto no banco):
+- [x] **Passo 1: escrever os testes** (relógio injetado por `now`; alertas criados direto no banco):
   - E com 2 alertas: um em `alert` → continua `ok`; os dois, duração 0 → `alert`, uma auditoria, uma automação pendente do gatilho `alert`.
   - Duração 120 s: vira `pending` no primeiro avaliar; `now + 119 s` continua `pending`; `now + 120 s` vira `alert` com automação. **Foco 2:** um alerta volta a `ok` aos 60 s → combinação volta a `ok` sem automação; ao reentrar, a contagem recomeça.
   - OU e `at_least` (2 de 3) com os casos de borda (1 de 3 falso).
@@ -196,10 +198,10 @@ Entradas e condições que a spec implica mas nenhum teste óbvio cobre; cada um
   - **Foco 4:** `Promise.all` de duas chamadas de `evaluateCombinations` na mesma combinação gera uma linha de auditoria `combination_state_changed` e uma automação no total.
   - Combinação arquivada nunca é avaliada. `alertId` só avalia as combinações que o contêm.
   - `recordEvaluatorRun` cria e depois atualiza a mesma linha (sempre `id = 1`).
-- [ ] **Passo 2:** rodar e confirmar que falha.
-- [ ] **Passo 3:** implementar. Em `metrics.ts`, declarar `combination_transitions_total`.
-- [ ] **Passo 4:** rodar o teste.
-- [ ] **Passo 5: commit** `feat(combinations): avaliador de combinações`
+- [x] **Passo 2:** rodar e confirmar que falha.
+- [x] **Passo 3:** implementar. Em `metrics.ts`, declarar `combination_transitions_total`.
+- [x] **Passo 4:** rodar o teste.
+- [x] **Passo 5: commit** `feat(combinations): avaliador de combinações`
 
 ---
 
@@ -233,17 +235,17 @@ Entradas e condições que a spec implica mas nenhum teste óbvio cobre; cada um
   ```
 - `createCombination`: transação cria combinação, vínculos, automações e auditoria `combination_created` (+ `combination_automation_created`); depois do commit chama `evaluateCombinations(db, { combinationIds: [id] })` e devolve `pending`. Nome repetido → `ConflictError`. Alerta inexistente ou arquivado → `ValidationError` com o id. `updateCombination`: trava a linha, aplica só campos que mudam, grava `combination_updated` com `changes` antes/depois (incluindo a lista de `alertIds`), revalida `at_least` contra a lista **resultante** (foco 6), arquivar grava `combination_archived`, reavalia. Sem mudança real: nada gravado.
 
-- [ ] **Passo 1: escrever os testes**:
+- [x] **Passo 1: escrever os testes**:
   - criar válido grava tudo e a avaliação imediata (alertas já em `alert`, duração 0) deixa `state = 'alert'` e devolve a automação em `pending`;
   - nome repetido → `ConflictError`; `alertIds` com inexistente ou arquivado → `ValidationError`; 21 alertas → erro de validação; ids repetidos → erro;
   - **foco 6:** `at_least` com `minCount: 3` e 2 alertas → erro; atualizar só `alertIds` de 3 para 2 em uma combinação `at_least` com `minCount: 3` → erro; mudar a regra de `at_least` para `and` exige `minCount` nulo (limpar no mesmo patch);
   - atualizar sem mudança não grava auditoria; atualizar grava antes/depois e reavalia (trocar duração de 120 para 0 num `pending` leva a `alert`);
   - arquivar remove de `listCombinations()` e continua em `includeArchived: true`;
   - `listCombinations` ordena `alert` antes de `pending` antes de `ok`; `alerting` é falso para silenciado e arquivado e `hasArchivedComponent` é verdadeiro.
-- [ ] **Passo 2:** rodar e confirmar que falha.
-- [ ] **Passo 3:** implementar.
-- [ ] **Passo 4:** rodar o teste.
-- [ ] **Passo 5: commit** `feat(combinations): cadastro e consultas`
+- [x] **Passo 2:** rodar e confirmar que falha.
+- [x] **Passo 3:** implementar.
+- [x] **Passo 4:** rodar o teste.
+- [x] **Passo 5: commit** `feat(combinations): cadastro e consultas`
 
 ---
 
@@ -261,14 +263,14 @@ Entradas e condições que a spec implica mas nenhum teste óbvio cobre; cada um
   - `ReconcileDeps.runAutomations?: (pending: PendingAutomation[]) => Promise<void>`; `reconcileDeps` em `runtime.ts` o preenche.
 - Comportamento: depois do commit de `ingestEvent`, se `outcome === "applied"`, chama `evaluateCombinations(db, { alertId })` e devolve `combinations`. **Foco 5:** se o avaliador lançar, registra `logger.warn` (só o nome do erro) e devolve `combinations: []`; o resultado do evento continua válido. Webhook, reconciliação (acumula e executa junto de `runRemediations`, respeitando `input.remediate`) e mute/unmute chamam `runAutomationsAfterResponse` / `deps.runAutomations`. Arquivar alerta e fim de silêncio **não** disparam avaliação própria: o avaliador periódico cobre.
 
-- [ ] **Passo 1: escrever os testes**:
+- [x] **Passo 1: escrever os testes**:
   - `ingest.test.ts`: evento que leva o único componente de uma combinação (duração 0) a `alert` devolve `combinations` com 1 automação; evento `unchanged` ou `stale` devolve `[]`; **foco 5:** com o avaliador forçado a lançar (mock de `evaluateCombinations`), `ingestEvent` ainda devolve `processed/applied` e `combinations: []`.
   - `reconcile.test.ts`: reconciliação que corrige um alerta componente executa a automação por `deps.runAutomations`; com `remediate: false` não executa.
   - `api.test.ts`: webhook que fecha uma combinação responde 200 e a automação sai depois da resposta (fetch simulado chamado uma vez, para o host permitido).
-- [ ] **Passo 2:** rodar e confirmar que falha.
-- [ ] **Passo 3:** implementar. Os testes antigos de ingestão não podem mudar além de aceitar o campo novo.
-- [ ] **Passo 4:** rodar `pnpm vitest run src/server src/app/api`.
-- [ ] **Passo 5: commit** `feat(combinations): avaliar após mudança de estado de alerta`
+- [x] **Passo 2:** rodar e confirmar que falha.
+- [x] **Passo 3:** implementar. Os testes antigos de ingestão não podem mudar além de aceitar o campo novo.
+- [x] **Passo 4:** rodar `pnpm vitest run src/server src/app/api`.
+- [x] **Passo 5: commit** `feat(combinations): avaliar após mudança de estado de alerta`
 
 ---
 
@@ -287,11 +289,11 @@ Entradas e condições que a spec implica mas nenhum teste óbvio cobre; cada um
 - `POST /api/combinations/evaluate`: chama `evaluateCombinations(db)`, depois `recordEvaluatorRun(db)`, agenda `runAutomationsAfterResponse`, responde `{ evaluated, changed }` (200). Sem corpo obrigatório.
 - Todas as outras rotas seguem o mesmo contrato de erros do restante da API (400/404/409).
 
-- [ ] **Passo 1: escrever os testes de rota**: criar (201) e ler; nome repetido 409; `at_least` inválido 400; PATCH de regra reavalia; DELETE arquiva (some da lista, `GET /api/combinations/{id}` ainda responde); id inválido 400; id inexistente 404; POST de automação com cabeçalho secreto literal 400; PATCH de automação troca a URL e desativa (`enabled: false`), e a combinação deixa de chamá-la; PATCH com corpo vazio 400; automação de outra combinação 404; `POST /api/combinations/evaluate` completa uma duração (inserir combinação `pending` com `satisfied_since` antigo) e executa a automação; o heartbeat é gravado.
-- [ ] **Passo 2:** rodar e confirmar que falha.
-- [ ] **Passo 3:** implementar as rotas.
-- [ ] **Passo 4:** rodar `pnpm vitest run src/app/api` e `pnpm typecheck`.
-- [ ] **Passo 5: commit** `feat(combinations): API HTTP`
+- [x] **Passo 1: escrever os testes de rota**: criar (201) e ler; nome repetido 409; `at_least` inválido 400; PATCH de regra reavalia; DELETE arquiva (some da lista, `GET /api/combinations/{id}` ainda responde); id inválido 400; id inexistente 404; POST de automação com cabeçalho secreto literal 400; PATCH de automação troca a URL e desativa (`enabled: false`), e a combinação deixa de chamá-la; PATCH com corpo vazio 400; automação de outra combinação 404; `POST /api/combinations/evaluate` completa uma duração (inserir combinação `pending` com `satisfied_since` antigo) e executa a automação; o heartbeat é gravado.
+- [x] **Passo 2:** rodar e confirmar que falha.
+- [x] **Passo 3:** implementar as rotas.
+- [x] **Passo 4:** rodar `pnpm vitest run src/app/api` e `pnpm typecheck`.
+- [x] **Passo 5: commit** `feat(combinations): API HTTP`
 
 ---
 
@@ -307,11 +309,11 @@ Entradas e condições que a spec implica mas nenhum teste óbvio cobre; cada um
 - Opções: `--url` (ou `EVALUATE_URL`), `--every` (padrão 30, mínimo 10; sem a opção roda uma vez), `--identity` (padrão `combination-evaluator@job`), `--identity-header` (padrão `AUTH_USER_HEADER` ou `x-forwarded-email`). Cada ciclo faz `POST /api/combinations/evaluate` e loga `avaliadas N, mudaram M`. Falha de rede não derruba o laço; SIGINT/SIGTERM encerram entre ciclos.
 - `compose.yaml`: serviço **sem profile** (sobe por padrão), `image: node:24-alpine`, volume `./scripts/evaluate-combinations.mjs:/job/evaluate-combinations.mjs:ro`, `EVALUATE_URL: http://app:3000`, `AUTH_USER_HEADER`, `restart: unless-stopped`, `command: ["node", "/job/evaluate-combinations.mjs", "--every", "${EVALUATE_EVERY:-30}"]`, `depends_on: app: condition: service_healthy`.
 
-- [ ] **Passo 1: escrever os testes** (`node:test`, como `reconcile.test.mjs`): sem `--url` sai 2; `--every 5` sai 2; uma execução chama `POST {url}/api/combinations/evaluate` com o cabeçalho de identidade e sai 0; resposta 500 sai 1; rede fora sai 4; modo periódico com `maxRuns: 2` faz 2 chamadas e continua depois de uma falha de rede.
-- [ ] **Passo 2:** `pnpm test:scripts` falha.
-- [ ] **Passo 3:** implementar o script e o serviço do compose.
-- [ ] **Passo 4:** `pnpm test:scripts` passa; `docker compose config` valida o arquivo (se o Docker estiver disponível; senão registrar que não foi conferido).
-- [ ] **Passo 5: commit** `feat(combinations): avaliador periódico`
+- [x] **Passo 1: escrever os testes** (`node:test`, como `reconcile.test.mjs`): sem `--url` sai 2; `--every 5` sai 2; uma execução chama `POST {url}/api/combinations/evaluate` com o cabeçalho de identidade e sai 0; resposta 500 sai 1; rede fora sai 4; modo periódico com `maxRuns: 2` faz 2 chamadas e continua depois de uma falha de rede.
+- [x] **Passo 2:** `pnpm test:scripts` falha.
+- [x] **Passo 3:** implementar o script e o serviço do compose.
+- [x] **Passo 4:** `pnpm test:scripts` passa; `docker compose config` valida o arquivo (se o Docker estiver disponível; senão registrar que não foi conferido).
+- [x] **Passo 5: commit** `feat(combinations): avaliador periódico`
 
 ---
 
@@ -325,11 +327,11 @@ Entradas e condições que a spec implica mas nenhum teste óbvio cobre; cada um
 - Produz: `Telemetry` ganha `combinationsByState: Record<CombinationState, number>` (só não arquivadas) e `combinationEvaluatorLastRunAt: Date | null`; `toGauges` ganha `combinations{state}` e `combination_evaluator_last_run_timestamp_seconds` (0 = nunca). O objeto `empty` os inicializa com zeros e `null` (banco fora continua respondendo).
 - Tela `/status`: um `Fact` "Avaliador de combinações" com "há N s" (tom `ok` até 120 s; `alert` acima disso ou se nunca rodou e existe alguma combinação).
 
-- [ ] **Passo 1: testes** em `telemetry.test.ts`: contagem por estado ignora arquivadas; heartbeat aparece como timestamp; sem heartbeat → 0; banco fora → zeros.
-- [ ] **Passo 2:** rodar e confirmar que falha.
-- [ ] **Passo 3:** implementar telemetria e o `Fact` na tela.
-- [ ] **Passo 4:** `pnpm vitest run src/server/telemetry.test.ts src/lib/metrics.test.ts` passa.
-- [ ] **Passo 5: commit** `feat(combinations): métricas e status do avaliador`
+- [x] **Passo 1: testes** em `telemetry.test.ts`: contagem por estado ignora arquivadas; heartbeat aparece como timestamp; sem heartbeat → 0; banco fora → zeros.
+- [x] **Passo 2:** rodar e confirmar que falha.
+- [x] **Passo 3:** implementar telemetria e o `Fact` na tela.
+- [x] **Passo 4:** `pnpm vitest run src/server/telemetry.test.ts src/lib/metrics.test.ts` passa.
+- [x] **Passo 5: commit** `feat(combinations): métricas e status do avaliador`
 
 ---
 
@@ -353,11 +355,11 @@ Entradas e condições que a spec implica mas nenhum teste óbvio cobre; cada um
 - Automações na tela de detalhe (criar, **editar** e **ativar/desativar**): lista com interruptor "Ativa" por automação (PATCH `{ enabled }`), botão "Editar" que abre o mesmo grupo de campos do formulário de criação preenchido (nome, tipo, URL, método, cabeçalhos, corpo, gatilhos Alerta/Normal, timeout) e salva por `PATCH /api/combinations/{id}/automations/{automationId}`, e botão "Adicionar automação" (`POST`). Componente cliente `src/components/combination-form/automation-fields.tsx` reutilizado pelo formulário de criação e pelo detalhe. Valores de cabeçalho `env:NOME` aparecem como estão; cabeçalho sem referência não existe no banco, então não há segredo a mascarar.
 - Seguir `docs/design.md`; rótulos `aria`, foco visível, tabelas com `caption`/`scope`, funciona a 390 px sem rolagem horizontal da página.
 
-- [ ] **Passo 1: escrever `payload.test.ts`**: minutos viram segundos (2 → 120); `at_least` inclui `minCount`, `and` não; headers JSON inválido → erro; `describeRule` para os três casos.
-- [ ] **Passo 2:** rodar e confirmar que falha.
-- [ ] **Passo 3:** implementar `payload.ts`, o badge, o ícone, o menu, as páginas e o formulário. Ler antes `src/components/alert-form/alert-form.tsx` e `src/app/alerts/page.tsx` e seguir o mesmo estilo.
-- [ ] **Passo 4:** rodar `pnpm vitest run src/components`, `pnpm lint`, `pnpm typecheck`, `pnpm build`. Subir com `pnpm dev` ou Docker e conferir à mão: mapa vazio, criar uma combinação, ver em `Armando`/`Alerta`, detalhe, editar, arquivar, e a 390 px sem rolagem horizontal. Anotar o que foi conferido e o que não.
-- [ ] **Passo 5: commit** `feat(combinations): menu e telas`
+- [x] **Passo 1: escrever `payload.test.ts`**: minutos viram segundos (2 → 120); `at_least` inclui `minCount`, `and` não; headers JSON inválido → erro; `describeRule` para os três casos.
+- [x] **Passo 2:** rodar e confirmar que falha.
+- [x] **Passo 3:** implementar `payload.ts`, o badge, o ícone, o menu, as páginas e o formulário. Ler antes `src/components/alert-form/alert-form.tsx` e `src/app/alerts/page.tsx` e seguir o mesmo estilo.
+- [x] **Passo 4:** rodar `pnpm vitest run src/components`, `pnpm lint`, `pnpm typecheck`, `pnpm build`. Subir com `pnpm dev` ou Docker e conferir à mão: mapa vazio, criar uma combinação, ver em `Armando`/`Alerta`, detalhe, editar, arquivar, e a 390 px sem rolagem horizontal. Anotar o que foi conferido e o que não.
+- [x] **Passo 5: commit** `feat(combinations): menu e telas`
 
 ---
 
@@ -369,9 +371,9 @@ Entradas e condições que a spec implica mas nenhum teste óbvio cobre; cada um
 
 **Conteúdo mínimo:** o que é uma combinação e para que serve (causa e consequência); as três regras com exemplos; duração e o estado `Armando`; o que conta como "alertando" (só `alert`, nem silenciado nem arquivado); automação (gatilhos `alert` e `ok`, payload e variáveis, segurança herdada); avaliador periódico e o atraso de até ~30 s; como editar e desativar uma automação na tela de detalhe; limites conhecidos (sem histerese, automação depois da resposta pode se perder se o processo cair); alerta Prometheus sugerido `time() - global_alerts_combination_evaluator_last_run_timestamp_seconds > 120`; o SQL final das tabelas novas em `reconstrucao/04`; cenários de aceite numerados em `reconstrucao/11` (continuar a numeração, 42 em diante) e uma fase nova em `reconstrucao/12`. Os documentos `reconstrucao/` não podem citar sistema de design nem ferramentas de desenvolvimento.
 
-- [ ] **Passo 1:** atualizar cada documento no seu dono (escopo em `PRODUCT.md`, estrutura em `docs/architecture.md`, uso em `docs/guia-de-uso.md`, métricas em `docs/observability.md`, serviço do compose em `docs/setup.md`), sem duplicar regras.
-- [ ] **Passo 2:** `pnpm vitest run src/server/docs.test.ts` (o teste valida que as páginas de documentação são lidas) e `pnpm build`.
-- [ ] **Passo 3: commit** `docs(combinations): manual, arquitetura e kit de reconstrução`
+- [x] **Passo 1:** atualizar cada documento no seu dono (escopo em `PRODUCT.md`, estrutura em `docs/architecture.md`, uso em `docs/guia-de-uso.md`, métricas em `docs/observability.md`, serviço do compose em `docs/setup.md`), sem duplicar regras.
+- [x] **Passo 2:** `pnpm vitest run src/server/docs.test.ts` (o teste valida que as páginas de documentação são lidas) e `pnpm build`.
+- [x] **Passo 3: commit** `docs(combinations): manual, arquitetura e kit de reconstrução`
 
 ---
 
@@ -385,11 +387,11 @@ Entradas e condições que a spec implica mas nenhum teste óbvio cobre; cada um
 - Consome: `POST /api/combinations`, `POST /api/combinations/evaluate`, `GET /api/combinations/{id}`, o webhook único e o receptor de remediação do simulador.
 - Cenário: cria 2 alertas (um "comportamental", um "métrica"), uma combinação E com duração de 5 s e automação para o receptor; envia os dois em `alert`; confirma `pending` e que o receptor **não** foi chamado; chama `evaluate` depois de 5 s e confirma `alert` e uma chamada com o payload esperado; recupera um dos alertas e confirma `ok` e a automação de normalização (gatilhos `alert` e `ok`); segunda rodada em que um alerta volta antes dos 5 s e nenhuma automação sai. Oráculo próprio no simulador compara estado final e contagem de chamadas.
 
-- [ ] **Passo 1:** escrever o teste do simulador (`pnpm test:simulator`) para a função pura do cenário (oráculo) com um cliente simulado.
-- [ ] **Passo 2:** implementar o cenário e a opção no CLI.
-- [ ] **Passo 3:** validar no Docker: `docker compose up --build -d`, conferir que o serviço `combination-evaluator` está de pé e logando, rodar o cenário. Se o Docker não estiver disponível, dizer isso explicitamente no resumo; não declarar validado.
-- [ ] **Passo 4:** rodar `pnpm check` completo e anotar o resultado literal (testes, cobertura, build).
-- [ ] **Passo 5: commit** `test(simulator): cenário de combinações`
+- [x] **Passo 1:** escrever o teste do simulador (`pnpm test:simulator`) para a função pura do cenário (oráculo) com um cliente simulado.
+- [x] **Passo 2:** implementar o cenário e a opção no CLI.
+- [x] **Passo 3:** validar no Docker: `docker compose up --build -d`, conferir que o serviço `combination-evaluator` está de pé e logando, rodar o cenário. Se o Docker não estiver disponível, dizer isso explicitamente no resumo; não declarar validado.
+- [x] **Passo 4:** rodar `pnpm check` completo e anotar o resultado literal (testes, cobertura, build).
+- [x] **Passo 5: commit** `test(simulator): cenário de combinações`
 
 ---
 
@@ -398,3 +400,50 @@ Entradas e condições que a spec implica mas nenhum teste óbvio cobre; cada um
 - **Cobertura da spec:** regras e duração (T1, T5); estados e nome (T1, T2); silenciado/arquivado (T5, T6); gatilhos `alert`/`ok` (T4, T5); tabelas próprias de automação (T2, T4); auditoria e coluna (T2, T5, T6); avaliar na criação e na edição (T6); avaliar após mudança de estado e periódico (T7, T9); API (T8); menu e mapa que não tocam a tela inicial (T11); avaliador no compose por padrão (T9); métricas, heartbeat e alerta (T4, T5, T10); documentação e `reconstrucao/` (T12); simulador (T13). Fora do plano por decisão: histerese, combinação de combinações, "exatamente um".
 - **Decisões do construtor aqui:** rótulos de tela "Normal/Armando/Alerta"; o heartbeat é uma tabela de linha única (a métrica precisa valer entre instâncias, e o avaliador roda em outro processo); métricas só `combination_transitions_total`, `combination_automation_runs_total`, `combinations{state}` e o timestamp do avaliador. Pedido do usuário depois da aprovação: edição completa e ativar/desativar de automações também na interface (T4, T8, T11).
 - **Consistência de tipos:** `PendingAutomation`, `EvaluateResult`, `CombinationView` e `ComponentView` são definidos uma vez (T4, T5, T6) e usados pelas tarefas seguintes com os mesmos nomes.
+---
+
+## Handoff (2026-11-14)
+
+**Objetivo:** combinar 1 ou mais alertas (E, OU, pelo menos N, com duração) num menu próprio, com estado `ok`/`pending`/`alert` e automações (criar, editar, ativar/desativar na tela), sem alterar o mapa de jornadas nem a saúde. **Estado:** implementado, testado e integrado na `main` (branch `feat/combinacoes-de-alertas`: 18 commits, mais o desta atualização final da documentação).
+
+### Estado verificado
+- `pnpm check`: 341 testes da aplicação (cobertura 97,1% linhas / 94,2% ramos), 21 do simulador, 11 dos scripts; lint, lint tipado, tipos e build limpos.
+- Docker (PostgreSQL 17): a migração `0008_combinations` rodou sobre dados existentes; o simulador terminou com 0 divergências, incluindo o cenário de combinações; 10 avaliações simultâneas da mesma combinação geraram 1 transição, 1 auditoria e 1 execução; o avaliador periódico roda e as métricas saem em `/api/metrics`.
+- Telas conferidas num Chrome real contra a stack: criar pelo formulário, desativar, editar e reativar automação, erro de validação na tela, formulário com duração fora de minutos inteiros e 390 px sem rolagem horizontal.
+- Revisão final por um revisor independente: 0 críticos, 3 importantes (corrigidos com teste que falhava antes) e 6 menores. O quarto problema corrigido (formulário recusando duração que não é número inteiro de minutos) foi reclassificado de menor para importante pelo efeito.
+
+### Decisões tomadas na execução (e o que custam se estiverem erradas)
+1. O `CHECK` de `min_count` ficou com `IS NOT NULL` explícito para `at_least` (o teste mostrou que NULL passava). Custo: nenhum.
+2. O esquema do banco foi dividido em `src/db/schema/index.ts`, `combinations.ts` e `common.ts` por causa do limite de 350 linhas. Custo: nenhum (mesma migração).
+3. `addAutomation(db)` abre a própria transação e `insertAutomation(tx)` é o ponto usado pela criação da combinação. Custo: renomear uma chamada.
+4. O esquema de atualização da automação usa campos sem padrão (`removeDefault`), porque o `partial()` do Zod 4 aplicaria os padrões e sobrescreveria valores. Custo: nenhum.
+5. Uma falha do avaliador dentro de `ingestEvent` só incrementa `combination_evaluation_errors_total` (esse arquivo não pode importar o logger: `server-only` quebra os testes de serviço). Custo: sem linha de log nesse caminho.
+6. `DELETE /api/combinations/{id}` devolve a combinação arquivada e a listagem devolve `{items}`. Custo: ajustar a tela.
+7. Sem `--every`, o script do avaliador roda uma vez (o plano dizia "padrão 30" e "roda uma vez"); o compose passa `--every 30`. Custo: nenhum.
+8. A busca de alertas no formulário é por botão ou Enter (sem efeito com `debounce`), para não fazer `setState` em efeito. Custo: um clique a mais.
+9. Arquivar uma combinação em `alert` ou `pending` a volta a `ok` sem disparar automação (auditoria com `resetFrom`); restaurar reavalia do zero. Custo: quem abriu um chamado na entrada em Alerta não recebe o "ok" quando a combinação é arquivada.
+10. Na edição, só os alertas **adicionados** precisam estar ativos (uma combinação com componente arquivado continua editável). Custo: nenhum.
+11. A avaliação de cada combinação é isolada: uma que falha é desfeita e não descarta as automações das que já commitaram (`POST /api/combinations/evaluate` devolve `{evaluated, changed, failed}`). Custo: nenhum.
+12. Os itens que o revisor deixou de julgar (a URL completa da automação, com possível token em query string, vai para a auditoria como na remediação; as rotas não têm autenticação por desenho, o SSO fica na frente; `remediate: false` na reconciliação também suprime as automações; a automação pode se perder se o processo cair entre o commit e a resposta; com a regra E, um componente arquivado impede o disparo) foram mantidos como estão por serem o mesmo modelo da remediação ou decisões do desenho.
+
+### Menores adiados (não corrigidos de propósito)
+- Silenciar ou reativar um alerta (sem mudar o estado dele) não reavalia as combinações na hora; o ciclo de ~30 s cobre. O texto de `docs/guia-de-uso.md` já foi corrigido para dizer isso (2026-11-14); o comportamento continua como está.
+- A recuperação de silêncios pendentes (`recoverMuteOperations` e o caminho de operação expirada) descarta as remediações e as automações geradas pela sincronização de estado. A lacuna já existia para remediações.
+- Renomear duas combinações para o mesmo nome ao mesmo tempo devolve 500 em vez de 409 (falta tratar `isUniqueViolation` em `updateCombination`).
+- Uma falha de avaliação depois de um evento só deixa métrica, sem linha de log.
+
+### Não validado
+- Combinações sobre alertas reais de Datadog, CloudWatch e AppDynamics (continuam nunca testadas com as ferramentas reais, como o resto do sistema).
+- Uma automação chamando uma ferramenta real da empresa (só o receptor do simulador e hosts inexistentes).
+- Mais de uma instância da aplicação com mais de um avaliador (a trava de linha foi provada com chamadas concorrentes numa instância).
+- Combinações sobre dados de produção (volume): a avaliação periódica percorre todas as combinações não arquivadas, uma transação por combinação.
+
+### Próximas ações (em ordem)
+1. Validar uma combinação de ponta a ponta em homologação com dois alertas reais e uma automação real (ver `PRODUCT.md`, pendências).
+2. Corrigir os menores adiados (o do `409` e o do texto do guia são de poucos minutos).
+3. Decidir sobre histerese na volta ao normal e fila durável para as automações (mesma questão da remediação).
+4. Decidir se a funcionalidade vira uma versão (`package.json` ainda está em 0.3.0 e não há tag; as combinações, a limpeza de código e o kit `reconstrucao/` estão depois de `v0.3.0`).
+5. Quando houver uma ferramenta real, atualizar `docs/integrations/` e `docs/setup.md` com a evidência.
+
+### Como retomar
+Veja `docs/onboarding.md` ("Retomar em outro computador"). Para rodar tudo: `pnpm install`, `pnpm check`, `docker compose up --build`, e para a validação ponta a ponta `docker compose --profile simulator up --build --abort-on-container-exit --exit-code-from simulator simulator`.

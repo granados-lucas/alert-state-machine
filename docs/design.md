@@ -29,6 +29,7 @@ Barra lateral com marca e navegação (item ativo em roxo translúcido; no celul
 
 - **Mapa de jornadas (`/`):** KPIs (jornadas, em alerta, em aviso, saudáveis), grade de cartões — um por jornada, com a cor/estado dela, contagens e as aplicações como etiquetas coloridas —, grupo "Sem jornada", filtro "só jornadas com alerta ou aviso", atualização automática a cada 5 s com destaque piscante de 3 s no que mudou, "×N" nas aplicações que estão em N jornadas e destaque da mesma aplicação nas outras jornadas ao passar o cursor/foco. Card "Mudanças recentes" ao lado.
 - **Alertas, detalhe, aplicação, novo alerta, máquina de estados:** cards, tabelas e formulário agrupado em seções ("Informações básicas", "Remediação automática", "Autorização"), como o formulário de referência.
+- **Combinações (`/combinations`, `/combinations/[id]`, `/combinations/new`, `/combinations/[id]/edit`):** menu próprio. O mapa tem três seções (Em alerta, Armando, Normais) com cartões por combinação: regra em texto ("E · 2 min"), componentes com o estado de cada um e realce de quem está alertando, aviso de componente arquivado e, em "Armando", o tempo que falta. Estados da combinação por **ponto + texto** (Normal verde, Armando âmbar, Alerta vermelho), nunca só cor. O detalhe lista as automações com **Ativar/Desativar**, **Editar** e **Adicionar**, as execuções e a auditoria. Faixa vermelha quando o avaliador periódico não roda há mais de 2 minutos.
 - **Máquina de estados (`/graph`)** é o único uso de React Flow: nós arrastáveis (as posições arrastadas são preservadas), zoom, minimapa. Rótulos das arestas são posicionados por um algoritmo guloso que evita sobreposição (`placeLabels`); vale para as posições iniciais, e podem sobrepor se os nós forem arrastados.
 
 ## Acessibilidade
@@ -37,7 +38,7 @@ HTML semântico, navegação por teclado, foco visível (`outline` roxo), `aria-
 
 ## Pendências de design
 
-Tema claro (inexistente), revisão em celular, tela de edição de alertas (hoje só pela API), gráficos de tendência como na referência (não há série histórica ainda) e revisão com a skill `web-design-guidelines`.
+Tema claro (inexistente), revisão em celular das demais telas (as de combinações, `/status` e `/docs` foram medidas a 390 px, sem rolagem horizontal), tela de edição de alertas (hoje só pela API), gráficos de tendência como na referência (não há série histórica ainda) e revisão com a skill `web-design-guidelines`.
 
 ## Manutenção
 

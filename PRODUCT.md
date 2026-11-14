@@ -58,6 +58,7 @@ Premissas reversíveis (mudar exige ajuste pequeno e localizado):
 - **Peso = prioridade do alerta** (decisão do solicitante, 2026-10-25). Pesos exponenciais P1=16, P2=8, P3=4, P4=2, P5=1; alerta sem prioridade conta como P3. **Cor** = pior estado (`alert > warn > no_data > ok`) com **rebaixamento**: `alert` de P4/P5 conta como `warn`. **Índice** = 100 × (1 − Σ peso×desconto ÷ Σ peso), com desconto ok 0, no_data 0,25, warn 0,5, alert 1. Os pesos e o limite P3 estão em `src/domain/application-status.ts`.
 - As jornadas são definidas manualmente (tela ou API); o Datadog não informa jornadas.
 - Uma tentativa de remediação por disparo, sem retry automático.
+- Combinações (decisões do solicitante, 2026-11-06): regras E, OU e pelo menos N; duração em que a regra vale sem interrupção; só `alert` conta; menu próprio, sem efeito no mapa de jornadas e na saúde; automação ao entrar em Alerta e/ou ao normalizar, editável e desativável na tela; atraso de até ~30 s aceito para o disparo por duração. Decisões do desenho (reversíveis): silenciado e arquivado não contam; `pending` nunca dispara; arquivar volta a combinação a `ok` sem disparar; sem histerese na volta ao normal.
 
 Pendências (decisão externa ou validação com ambiente real):
 
@@ -71,6 +72,8 @@ Pendências (decisão externa ou validação com ambiente real):
 | SSO corporativo na frente da aplicação (provedor, cabeçalho de identidade, papéis) | **A aplicação não autentica nem autoriza nada** (decisão do MVP, 2026-10-24): todas as telas e a API de gestão confiam no SSO. Sem ele, qualquer pessoa que alcance o servidor pode silenciar monitores e cadastrar remediações | Colocar a aplicação atrás do SSO e configurar `AUTH_USER_HEADER`; avaliar papéis (leitura/operação) depois do MVP |
 | Hospedagem, PostgreSQL gerenciado, segredos e HTTPS | Deploy | Definir destino autorizado |
 | Retenção/volume de `webhook_events` e `audit_log` | Crescimento do banco | Definir política (ex.: particionar por mês) |
+| Combinações com ferramentas reais | Só foram testadas com webhooks montados pelo simulador e um receptor falso; nunca com dois alertas reais (um comportamental e um de métrica) nem com uma automação chamando uma ferramenta real da empresa | Criar uma combinação de teste em homologação, provocar os dois alertas e conferir `pending`, `alert`, a automação e a normalização (ver `docs/superpowers/plans/2026-11-06-combinacoes-de-alertas.md`, Handoff) |
+| Histerese na volta ao normal das combinações e garantia de entrega da automação | Uma combinação que oscila dispara a automação várias vezes; a automação roda depois da resposta e pode se perder se o processo cair | Decidir se vale um tempo de estabilização na saída e uma fila durável (mesma questão da remediação) |
 
 ## Critérios de aceitação
 
@@ -82,11 +85,16 @@ Pendências (decisão externa ou validação com ambiente real):
 - Remediação configurada é acionada uma vez por entrada no estado escolhido; destino fora da allowlist é pulado e registrado.
 - Silenciar um monitor chama o Datadog com o prazo pedido, grava ator e motivo na auditoria e mostra "Silenciado"; se o Datadog recusar, nada muda e a falha é auditada.
 - Toda criação/alteração de alerta, remediação, jornada e silêncio aparece na auditoria com ator e antes/depois; a auditoria não aceita UPDATE/DELETE.
-- O simulador (32 aplicações, 200 alertas, 1500 eventos) termina com código 0 contra a stack Docker.
+- O simulador (32 aplicações, 200 alertas, 1500 eventos, mais o cenário multifonte e o de combinações) termina com código 0 contra a stack Docker.
+- Uma combinação `E` com duração de 2 minutos fica em `pending` quando os dois alertas entram em alerta, vai a `alert` (e aciona a automação) só depois dos 2 minutos, e volta a `ok` (acionando a automação de normalização, se configurada) quando um deles sai; se um deles sai antes dos 2 minutos, nada é disparado e a contagem recomeça.
+- Combinações não mudam o mapa de jornadas nem o índice de saúde de nenhuma aplicação ou jornada; alertas silenciados e arquivados não contam para a regra.
+- Duas avaliações simultâneas da mesma combinação geram uma transição, uma linha de auditoria e uma execução da automação.
 
 ## Próxima entrega
 
 Validar webhook, silêncio e reconciliação com um monitor real do Datadog em ambiente de teste (transições, escape de JSON, base de `page`, cota de `GET /api/v1/monitor`) e confirmar com a operação a equivalência de `Unknown`, `Skipped` e `Ignored`. Depois, agendar a reconciliação em produção (`scripts/reconcile.mjs --every 300`).
+
+**Depois da validação com o Datadog real:** validar uma combinação de ponta a ponta com dois alertas reais e uma automação real, e decidir sobre histerese e fila durável das automações (ver pendências). O estado detalhado de retomada está no Handoff de `docs/superpowers/plans/2026-11-06-combinacoes-de-alertas.md`.
 
 ## Manutenção
 
