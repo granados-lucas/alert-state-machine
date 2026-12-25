@@ -1,6 +1,6 @@
 # Reconstrução em três repositórios (Go, React/Next.js, Terraform/AWS) — plano
 
-> **Status (2026-12-25): em execução.** Fase 1 (domínio puro em Go) portada em `global-alerts-api`; fase 0 (contrato) em andamento. Premissas marcadas com **(a confirmar)** precisam de uma resposta antes da fase indicada.
+> **Status (2026-12-25): em execução.** Fases 0 a 5 feitas em `global-alerts-api`: o `simulator run` termina com `OK: the main application matches the oracle` contra a API Go (0 divergências). Faltam: fase 6 (Terraform), fase 7 (web) e fase 8 (paridade e corte). Revisão do contrato pelo usuário pendente. Premissas marcadas com **(a confirmar)** precisam de uma resposta antes da fase indicada.
 
 **Objetivo:** reconstruir o Global Alerts seguindo a recomendação da organização: backend e frontend em repositórios separados, mais um repositório de infraestrutura. Este repositório (`alert-state-machine`) fica como **referência executável** até a paridade e depois é arquivado.
 
